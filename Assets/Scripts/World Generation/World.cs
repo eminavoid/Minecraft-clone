@@ -115,10 +115,18 @@ public class World : MonoBehaviour
     [SerializeField] private int _terrainAmplitude = 40;
     [SerializeField] private int _dirtLayerDepth = 3;
 
+    [Header("Tree Settings")]
+    [Tooltip("One tree candidate every N columns. Set to 0 to disable trees.")]
+    [SerializeField] private int _treeDensity = 48;
+    [SerializeField] private int _minTrunkHeight = 4;
+    [SerializeField] private int _maxTrunkHeight = 6;
+
     private byte _airID;
     private byte _grassID;
     private byte _dirtID;
     private byte _stoneID;
+    private byte _woodID;
+    private byte _leavesID;
     private Material _runtimeWorldMaterial;
 
     private Vector2Int _currentPlayerChunk;
@@ -167,6 +175,8 @@ public class World : MonoBehaviour
         _grassID = BlockDatabase.GetBlockType("Grass").BlockID;
         _dirtID = BlockDatabase.GetBlockType("Dirt").BlockID;
         _stoneID = BlockDatabase.GetBlockType("Stone").BlockID;
+        _woodID = BlockDatabase.GetBlockType("Wood").BlockID;
+        _leavesID = BlockDatabase.GetBlockType("Leaves").BlockID;
 
         if (_maxWorkerJobs < 1)
             _maxWorkerJobs = 1;
@@ -335,6 +345,11 @@ public class World : MonoBehaviour
                 GrassID = _grassID,
                 DirtID = _dirtID,
                 StoneID = _stoneID,
+                TreeDensity = _treeDensity,
+                MinTrunkHeight = _minTrunkHeight,
+                MaxTrunkHeight = _maxTrunkHeight,
+                WoodID = _woodID,
+                LeavesID = _leavesID,
                 Blocks = blocks
             };
 
@@ -949,7 +964,13 @@ public class World : MonoBehaviour
 
         for (int y = Chunk.ChunkHeight - 1; y >= 0; y--)
         {
-            if (BlockDatabase.IsSolid(chunk.GetBlock(spawnX, y, spawnZ)))
+            byte blockID = chunk.GetBlock(spawnX, y, spawnZ);
+
+            // Skip tree blocks so the player does not spawn on top of a tree.
+            if (blockID == _woodID || blockID == _leavesID)
+                continue;
+
+            if (BlockDatabase.IsSolid(blockID))
             {
                 spawnY = y;
                 break;
